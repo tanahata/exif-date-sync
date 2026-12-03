@@ -28,6 +28,7 @@ build/
 *.heic
 *.heif
 *.png
+!/assets/icons/exif_date_sync_icon_v3_corners_clean.png
 *.mov
 *.mp4
 last_batch.json
@@ -43,6 +44,7 @@ last_batch_mtime.sqlite-shm
 
 # Flutter host files generated locally by scripts/generate_*_host.sh.
 # Native product sources at android/*.kt and macos/*.swift remain tracked.
+/android/.gitignore
 /android/app/
 /android/gradle/
 /android/gradlew
@@ -62,8 +64,7 @@ last_batch_mtime.sqlite-shm
 /macos/Podfile
 /macos/Podfile.lock
 /.metadata
-/analysis_options.yaml
-/pubspec.lock
+# pubspec.lock is tracked once generated with the verified Flutter SDK.
 
 # Release output and local signing credentials: never commit.
 dist/
@@ -78,3 +79,6 @@ key.properties
 *.key
 *.pem
 *.mobileprovision
+
+# Local Python virtual environment for icon generation.
+/.venv/

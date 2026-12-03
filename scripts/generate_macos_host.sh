@@ -3,6 +3,8 @@
 # Run on macOS with Flutter and Xcode installed.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# Pillow is required to resize the approved icon without external files.
+python3 -c 'from PIL import Image; Image.Resampling.LANCZOS' || { echo "Python 3.9+ and Pillow 9.1+ are required; see docs/RELEASE.md" >&2; exit 1; }
 
 flutter create --project-name exif_date_sync --org dev.exifdatesync --platforms=macos .
 
@@ -72,4 +74,5 @@ for name in ['DebugProfile.entitlements','Release.entitlements']:
         path.write_text(edited)
 PY
 
+python3 scripts/apply_app_icon.py macos
 flutter pub get

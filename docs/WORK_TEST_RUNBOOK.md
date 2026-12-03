@@ -2,3 +2,5 @@
 
 Flutterの画面・ユニットテストは `flutter test` で実行できます。
 実機の書き込み試験には専用フォルダに置いた画像コピーを使います。更新後の変更日時と、アプリ再起動後にUndoした場合の元の変更日時を確認します。画像のSHA-256も更新の前後で照合します。
+
+macOSの書き込み試験にはDebugビルドを使用します。DebugのUndoはアプリサポートの `EXIFDateSync-Debug/last-batch.json` に保存され、配布版の `EXIFDateSync/last-batch.json` は読み書きしません。Profile・Releaseのビルドで書き込み試験は行わないでください。
