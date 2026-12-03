@@ -28,6 +28,7 @@ build/
 *.heic
 *.heif
 *.png
+!/assets/icons/exif_date_sync_icon_v3_corners_clean.png
 *.mov
 *.mp4
 last_batch.json
@@ -78,3 +79,6 @@ key.properties
 *.key
 *.pem
 *.mobileprovision
+
+# Local Python virtual environment for icon generation.
+/.venv/
