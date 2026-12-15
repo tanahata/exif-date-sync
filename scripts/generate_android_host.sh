@@ -3,6 +3,8 @@
 # then installs the project's real Kotlin source and manifest permission.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# Pillow is required to resize the approved icon without external files.
+python3 -c 'from PIL import Image; Image.Resampling.LANCZOS' || { echo "Python 3.9+ and Pillow 9.1+ are required; see docs/RELEASE.md" >&2; exit 1; }
 flutter create --project-name exif_date_sync --org dev.exifdatesync --platforms=android .
 mkdir -p android/app/src/main/kotlin/dev/exifdatesync/exif_date_sync
 mkdir -p android/app/src/main/kotlin/dev/exifdatesync
@@ -66,4 +68,5 @@ else:
         data += '\ndependencies { implementation "androidx.core:core:1.13.1" }\n'
     build.write_text(data)
 PY
+python3 scripts/apply_app_icon.py android
 flutter pub get

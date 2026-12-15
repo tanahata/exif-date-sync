@@ -316,9 +316,15 @@ final class ExifToolMacBridge {
   }
 
   private func mtimeSync() throws -> ExifToolMtimeSync {
+    // Debug smoke tests must not replace the installed release's latest Undo.
+    #if DEBUG
+    let journalDirectory = "EXIFDateSync-Debug"
+    #else
+    let journalDirectory = "EXIFDateSync"
+    #endif
     let support = FileManager.default.urls(for: .applicationSupportDirectory,
                                             in: .userDomainMask)[0]
-      .appendingPathComponent("EXIFDateSync", isDirectory: true)
+      .appendingPathComponent(journalDirectory, isDirectory: true)
     return try ExifToolMtimeSync(storageDirectory: support, exiftool: findExifTool())
   }
 

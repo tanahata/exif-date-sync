@@ -305,7 +305,7 @@ class _MacExifPreviewPageState extends State<MacExifPreviewPage> {
     setState(() {
       _selected.clear();
       if (checked) {
-        for (final row in _rows) {
+        for (final row in _displayRows) {
           if (row['status'] == 'NEEDS_UPDATE' && row['relativePath'] is String) {
             _selected.add(row['relativePath'] as String);
           }
@@ -365,6 +365,7 @@ class _MacExifPreviewPageState extends State<MacExifPreviewPage> {
     final replacing = _history?['exists'] == true;
     final filterResults = _onlyNeedsUpdate;
     final message = '選択した${plans.length}件のファイル変更日時を、撮影日時に合わせます。'
+        '\n\nMacでは作成日時も変わることがあります。元に戻せるのは変更日時だけです。'
         '${replacing ? "\n前回のUndo履歴は、この更新で置き換わります。" : ""}';
     if (!await _confirm('ファイルの日時を更新しますか？', message, '更新する') || !mounted) return;
     setState(() {
@@ -508,7 +509,13 @@ class _MacExifPreviewPageState extends State<MacExifPreviewPage> {
         setState(() => _status = '読み取りに失敗：${error.message}');
       }
     } finally {
-      if (mounted) setState(() => _scanning = false);
+      if (mounted) {
+        setState(() {
+          // A post-update or Undo refresh reports results, not a new selection.
+          if (resultMessage != null) _selected.clear();
+          _scanning = false;
+        });
+      }
     }
   }
 
@@ -615,6 +622,7 @@ class _MacExifPreviewPageState extends State<MacExifPreviewPage> {
               },
             ),
             Text('表示 ${displayRows.length} / ${_rows.length} 件'),
+            const Text('日時は日本時間（JST）'),
           ]),
           const Divider(height: 1),
           Expanded(child: LayoutBuilder(builder: (context, constraints) {
@@ -652,7 +660,10 @@ class _MacExifPreviewPageState extends State<MacExifPreviewPage> {
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 2),
                     child: Row(children: [
-                      const SizedBox(width: 44),
+                      const SizedBox(
+                        width: 44,
+                        child: Text('対象', textAlign: TextAlign.center),
+                      ),
                       _heading('file', 4),
                       _heading('capture', 3),
                       _heading('modified', 3),

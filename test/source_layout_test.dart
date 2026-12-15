@@ -28,6 +28,24 @@ void main() {
     expect(macPage, isNot(contains('String _date(')));
   });
 
+  test('macOS debug uses a separate Undo directory at compile time', () {
+    final bridge = File('macos/ExifToolMacBridge.swift').readAsStringSync();
+    expect(
+      bridge,
+      contains(
+        '#if DEBUG\n'
+        '    let journalDirectory = "EXIFDateSync-Debug"\n'
+        '    #else\n'
+        '    let journalDirectory = "EXIFDateSync"\n'
+        '    #endif',
+      ),
+    );
+    expect(
+      bridge,
+      contains('.appendingPathComponent(journalDirectory, isDirectory: true)'),
+    );
+  });
+
   test('single current source of truth is documented', () {
     final instructions = File('AGENTS.md').readAsStringSync();
     for (final current in [

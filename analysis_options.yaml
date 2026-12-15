@@ -1,0 +1,6 @@
+# Keep analysis independent of flutter create's template dependencies.
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - macos/**

@@ -3,11 +3,14 @@
 # Run on macOS with Flutter and Xcode installed.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# Pillow is required to resize the approved icon without external files.
+python3 -c 'from PIL import Image; Image.Resampling.LANCZOS' || { echo "Python 3.9+ and Pillow 9.1+ are required; see docs/RELEASE.md" >&2; exit 1; }
 
 flutter create --project-name exif_date_sync --org dev.exifdatesync --platforms=macos .
 
 python3 - <<'PY'
 from pathlib import Path
+import plistlib
 import re
 import subprocess
 
@@ -58,6 +61,21 @@ if 'self.setContentSize(NSSize(width: 1120, height: 720))' not in source:
 source=source.rstrip()+'\n\n'+begin+'\n'+bridge.rstrip()+'\n'+end+'\n'
 main.write_text(source)
 
+# Keep the executable/product name and bundle identifier independent of the
+# name shown by AppKit, including its standard About panel.
+display_name = 'EXIF Date Sync'
+info = Path('macos/Runner/Info.plist')
+values = plistlib.loads(info.read_bytes())
+values['CFBundleName'] = display_name
+values['CFBundleDisplayName'] = display_name
+info.write_bytes(plistlib.dumps(values, sort_keys=False))
+
+menu = Path('macos/Runner/Base.lproj/MainMenu.xib')
+title = r'(<window title=")(?:APP_NAME|exif_date_sync|EXIF Date Sync)(")'
+updated, count = re.subn(title, lambda m: m[1] + display_name + m[2], menu.read_text())
+assert count == 1, 'Cannot locate the generated macOS window title'
+menu.write_text(updated)
+
 # Personal sideload/development configuration only. Mac App Store support is
 # intentionally out of scope; external Homebrew ExifTool is not bundled.
 for name in ['DebugProfile.entitlements','Release.entitlements']:
@@ -72,4 +90,5 @@ for name in ['DebugProfile.entitlements','Release.entitlements']:
         path.write_text(edited)
 PY
 
+python3 scripts/apply_app_icon.py macos
 flutter pub get
