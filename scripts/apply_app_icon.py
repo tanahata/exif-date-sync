@@ -45,6 +45,19 @@ def apply(platform):
         for density, size in [('mdpi',48), ('hdpi',72), ('xhdpi',96),
                               ('xxhdpi',144), ('xxxhdpi',192)]:
             write(res / f'mipmap-{density}/exif_date_sync_icon.png', size)
+        # Legacy bitmaps alone are shrunk inside a white disk on recent launchers.
+        # Keep them for pre-O, and provide a maskable V3 layer for Android 8+.
+        write(res / 'drawable-nodpi/exif_date_sync_v3_art.png', 432)
+        adaptive = res / 'mipmap-anydpi-v26/exif_date_sync_icon.xml'
+        adaptive.parent.mkdir(parents=True, exist_ok=True)
+        adaptive.write_text('''<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/exif_date_sync_icon_gold" />
+    <foreground><inset android:drawable="@drawable/exif_date_sync_v3_art" android:inset="17%" /></foreground>
+</adaptive-icon>
+''')
+        colors = res / 'values/exif_date_sync_icon_colors.xml'
+        colors.parent.mkdir(parents=True, exist_ok=True)
+        colors.write_text('<resources><color name="exif_date_sync_icon_gold">#FFB000</color></resources>\n')
         manifest.write_text(data)
     elif platform == 'macos':
         directory = ROOT / 'macos/Runner/Assets.xcassets/AppIcon.appiconset'

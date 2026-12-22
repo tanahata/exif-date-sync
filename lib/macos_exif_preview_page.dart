@@ -18,7 +18,7 @@ class _MacExifPreviewPageState extends State<MacExifPreviewPage> {
   String? _tool;
   String? _toolError;
   String? _folder;
-  String _status = 'フォルダを選択してください。';
+  String _status = '';
   bool _recursive = false;
   bool _includeRaw = true;
   bool _scanning = false;
@@ -188,7 +188,7 @@ class _MacExifPreviewPageState extends State<MacExifPreviewPage> {
     return Padding(
       padding: const EdgeInsets.all(12),
       child: path == null
-          ? const Center(child: Text('画像を選択してください'))
+          ? const Center(child: Text('ファイル名をクリックすると写真を確認できます'))
           : Column(children: [
               Expanded(
                 child: FutureBuilder<Uint8List?>(
@@ -366,7 +366,7 @@ class _MacExifPreviewPageState extends State<MacExifPreviewPage> {
     final filterResults = _onlyNeedsUpdate;
     final message = '選択した${plans.length}件のファイル変更日時を、撮影日時に合わせます。'
         '\n\nMacでは作成日時も変わることがあります。元に戻せるのは変更日時だけです。'
-        '${replacing ? "\n前回のUndo履歴は、この更新で置き換わります。" : ""}';
+        '${replacing ? "\nこの更新を行うと、その前の更新は元に戻せません。" : ""}';
     if (!await _confirm('ファイルの日時を更新しますか？', message, '更新する') || !mounted) return;
     setState(() {
       _updating = true;
@@ -410,21 +410,21 @@ class _MacExifPreviewPageState extends State<MacExifPreviewPage> {
         (_history?['applied'] as num? ?? 0) == 0 ||
         (_history?['unresolved'] as num? ?? 0) > 0 ||
         _history?['root'] != _folder) return;
-    if (!await _confirm('直近バッチをUndo',
+    if (!await _confirm('前回の更新を元に戻しますか？',
         '前回更新したファイルの変更日時を元に戻します。',
-        'Undoする') || !mounted) return;
+        '元に戻す') || !mounted) return;
     setState(() {
       _updating = true;
-      _status = 'Undoを実行しています…';
+      _status = '変更日時を元に戻しています…';
     });
     String? resultMessage;
     try {
       final result = await _channel.invokeMapMethod<String, dynamic>(
           'undoLastBatch', {'path': _folder});
-      resultMessage = 'Undo結果：復元済 ${result?['undone'] ?? 0}件・'
+      resultMessage = '変更日時の復元：復元済 ${result?['undone'] ?? 0}件・'
           '要確認 ${result?['unresolved'] ?? 0}件';
     } on PlatformException catch (e) {
-      resultMessage = 'Undoを中断しました：${e.message ?? e.code}。履歴を保持しています。';
+      resultMessage = '復元を中断しました：${e.message ?? e.code}。履歴を保持しています。';
     } finally {
       if (mounted) setState(() => _updating = false);
       await _loadHistory();
@@ -525,43 +525,12 @@ class _MacExifPreviewPageState extends State<MacExifPreviewPage> {
     await _channel.invokeMethod<void>('cancelScan');
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final displayRows = _displayRows;
-    final hasUndo = (_history?['applied'] as num? ?? 0) > 0;
-    final unresolved = (_history?['unresolved'] as num? ?? 0) > 0;
-    final undoFolderMatches = _folder != null && _history?['root'] == _folder;
-    return Scaffold(
-      appBar: AppBar(title: const Text('EXIF Date Sync'), actions: [
-        IconButton(
-          tooltip: 'ヘルプ',
-          icon: const Icon(Icons.help_outline),
-          onPressed: () => showDialog<void>(
-            context: context,
-            builder: (context) => AlertDialog(
-              title: const Text('EXIF Date Syncについて'),
-              content: SingleChildScrollView(child: Text(
-                '画像本体とEXIFは変更しません。最初はコピーでお試しください。'
-                '\n\nMacでは更新時に作成日時も変わることがあります。'
-                'Undoで元に戻せるのは、直近の処理の変更日時だけです。'
-                '${_tool == null ? "" : "\n\n$_tool"}',
-              )),
-              actions: [TextButton(onPressed: () => Navigator.pop(context),
-                child: const Text('閉じる'))],
-            ),
-          ),
-        ),
-      ]),
-      body: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          if (_toolError != null) Text('$_toolError\nExifToolをインストールまたは確認して、アプリを開き直してください。'),
-          Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, children: [
-            FilledButton.tonal(
+  Widget _folderControls() => Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, children: [
+            FilledButton(
               onPressed: _scanning || _updating ? null : _chooseFolder,
               child: const Text('フォルダを選択'),
             ),
-            IconButton(
+            if (_folder != null) IconButton(
               tooltip: '再スキャン',
               onPressed: _scanning || _updating || _folder == null ? null : _scan,
               icon: const Icon(Icons.refresh),
@@ -588,7 +557,62 @@ class _MacExifPreviewPageState extends State<MacExifPreviewPage> {
                 onPressed: _cancelRequested ? null : _cancelBatch,
                 child: Text(_cancelRequested ? '停止中…' : '更新を中止'),
               ),
-          ]),
+          ]);
+
+  @override
+  Widget build(BuildContext context) {
+    final displayRows = _displayRows;
+    final hasUndo = (_history?['applied'] as num? ?? 0) > 0;
+    final unresolved = (_history?['unresolved'] as num? ?? 0) > 0;
+    final undoFolderMatches = _folder != null && _history?['root'] == _folder;
+    return Scaffold(
+      appBar: AppBar(title: const Text('EXIF Date Sync'), actions: [
+        IconButton(
+          tooltip: 'ヘルプ',
+          icon: const Icon(Icons.help_outline),
+          onPressed: () => showDialog<void>(
+            context: context,
+            builder: (context) => AlertDialog(
+              title: const Text('EXIF Date Syncについて'),
+              content: SingleChildScrollView(child: Text(
+                '画像本体とEXIFは変更しません。最初はコピーでお試しください。'
+                '\n\nMacでは更新時に作成日時も変わることがあります。'
+                '元に戻せるのは、前回更新したファイルの変更日時だけです。'
+                '${_tool == null ? "" : "\n\n$_tool"}',
+              )),
+              actions: [TextButton(onPressed: () => Navigator.pop(context),
+                child: const Text('閉じる'))],
+            ),
+          ),
+        ),
+      ]),
+      body: _folder == null
+          ? Center(child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 560),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min, children: [
+                    Text('ファイルの変更日時を、撮影日時に合わせる',
+                        style: Theme.of(context).textTheme.headlineSmall),
+                    const SizedBox(height: 8),
+                    const Text('フォルダを選ぶと、日時に差がある写真を確認できます。画像とEXIFは変更しません。'),
+                    const SizedBox(height: 20),
+                    _folderControls(),
+                    if (_toolError != null) Text('$_toolError\nExifToolをインストールまたは確認して、アプリを開き直してください。'),
+                    if (_status.isNotEmpty) Text(_status),
+                    if (hasUndo && !unresolved)
+                      const Text('前回の更新を元に戻すには、同じフォルダを選択してください。'),
+                    if (unresolved)
+                      const Text('前回の処理が完了していません。処理結果を確認してください。'),
+                  ]),
+              ),
+            ))
+          : Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (_toolError != null) Text('$_toolError\nExifToolをインストールまたは確認して、アプリを開き直してください。'),
+          _folderControls(),
           Tooltip(
             message: _folder ?? 'フォルダ未選択',
             child: SelectableText(_folder ?? 'フォルダ未選択', maxLines: 1),
@@ -705,7 +729,7 @@ class _MacExifPreviewPageState extends State<MacExifPreviewPage> {
           })),
           const Divider(),
           if (unresolved)
-            const Text('前回の処理が完了していないため、更新とUndoを停止しています。'
+            const Text('前回の処理が完了していないため、更新と復元を停止しています。'
                 '前回の処理結果を確認してください。'),
           if (hasUndo && !unresolved && !undoFolderMatches)
             const Text('前回の更新を元に戻すには、対象のフォルダを選択してください。'),
@@ -719,11 +743,11 @@ class _MacExifPreviewPageState extends State<MacExifPreviewPage> {
               if (hasUndo && !unresolved && undoFolderMatches)
                 OutlinedButton(
                   onPressed: !_scanning && !_updating && _writeAllowed ? _undo : null,
-                  child: const Text('直近の処理をUndo'),
+                  child: const Text('前回の更新を元に戻す'),
                 ),
             ],
           ),
-          if (!_scanComplete && _rows.isNotEmpty)
+          if (!_scanning && !_scanComplete && _rows.isNotEmpty)
             const Text('中止またはエラーのため一覧は不完全です。'),
         ]),
       ),

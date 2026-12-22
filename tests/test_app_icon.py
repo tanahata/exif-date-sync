@@ -56,6 +56,9 @@ class AppIconTest(unittest.TestCase):
                               ('xxhdpi', 144), ('xxxhdpi', 192)]:
             self.assert_png(self.manifest.parent / 'res' / f'mipmap-{density}' /
                             'exif_date_sync_icon.png', size)
+        res = self.manifest.parent / 'res'
+        self.assert_png(res / 'drawable-nodpi/exif_date_sync_v3_art.png', 432)
+        self.assertIn('@drawable/exif_date_sync_v3_art', (res / 'mipmap-anydpi-v26/exif_date_sync_icon.xml').read_text())
         for attr in ('icon', 'roundIcon'):
             self.assertIn(f'android:{attr}="@mipmap/exif_date_sync_icon"',
                           self.manifest.read_text())
@@ -66,7 +69,7 @@ class AppIconTest(unittest.TestCase):
         for size in (16, 32, 64, 128, 256, 512, 1024):
             self.assert_png(self.catalog / f'icon_{size}.png', size)
         before = self.generated()
-        self.assertEqual(len(before), 12)
+        self.assertEqual(len(before), 13)
         manifest = self.manifest.read_bytes()
         self.run_helper('android')
         self.run_helper('macos')

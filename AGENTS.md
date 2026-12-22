@@ -8,7 +8,7 @@
 
 - 正式V3原稿は `assets/icons/exif_date_sync_icon_v3_corners_clean.png`。SHA-256は `edda9fbbd569dacfece556769597912b366fc7561ba9f29c235944e1ab6595c0`。再生成・別案採用・他アプリのアイコン流用は禁止。
 - 両OSホスト生成スクリプトは `scripts/apply_app_icon.py` で正式原稿を照合し、必要サイズへ変換する。Python 3.9以上とPillow 9.1以上が必要。生成ホストや試作画像、個人写真、署名鍵、配布APK/ZIPはGitに登録しない。
-- 原稿・スクリプトのGit blobを照合し、テスト用ホストでPNG生成・再適用時の出力一致・SHA-256不一致時の生成物非変更を確認。実際のFlutterビルドとMac/Androidの表示確認は未実施。既存v0.1.0 Releaseは変更しない。手順は `docs/RELEASE.md`。
+- 原稿・スクリプトのGit blobを照合し、テスト用ホストでPNG生成・再適用時の出力一致・SHA-256不一致時の生成物非変更を確認。MacとAndroidの表示確認・試験手順は `docs/WORK_TEST_RUNBOOK.md` を参照。既存v0.1.0 Releaseは変更しない。手順は `docs/RELEASE.md`。
 
 ## 構成・永続データの保守（2026-11-20共通化）
 

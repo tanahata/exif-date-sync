@@ -44,8 +44,11 @@ void main() {
     ));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(tester.getBottomLeft(find.byType(ListView)).dy,
-        lessThan(tester.getTopLeft(find.text('選択した0件を更新')).dy));
+    expect(find.text('ファイルの変更日時を、撮影日時に合わせる'), findsOneWidget);
+    expect(find.text('フォルダを選択'), findsOneWidget);
+    expect(find.text('全選択'), findsNothing);
+    expect(find.text('要更新のみ'), findsNothing);
+    expect(find.text('選択した0件を更新'), findsNothing);
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
@@ -122,6 +125,7 @@ void main() {
     ));
     unawaited(messenger.handlePlatformMessage(native.name, packet, null));
     await tester.pump();
+    expect(find.text('中止またはエラーのため一覧は不完全です。'), findsNothing);
     scanResult.complete({
       'complete': true, 'total': 1, 'excluded': 0, 'unreadable': 0,
     });
@@ -200,7 +204,7 @@ void main() {
     expect(find.text('ファイルの日時を更新しますか？'), findsOneWidget);
     expect(find.textContaining('Macでは作成日時も変わることがあります。元に戻せるのは変更日時だけです。'),
         findsOneWidget);
-    expect(find.textContaining('前回のUndo履歴は、この更新で置き換わります。'), findsOneWidget);
+    expect(find.textContaining('この更新を行うと、その前の更新は元に戻せません。'), findsOneWidget);
     expect(calls.where((x) => x == 'applyBatch'), isEmpty);
 
     await tester.tap(find.text('キャンセル'));
@@ -838,7 +842,7 @@ void main() {
     expect(find.text('更新を中止：成功 1件・未処理 1件・スキップ 0件'),
         findsOneWidget);
     expect(find.text('更新済み'), findsOneWidget);
-    expect(find.text('直近の処理をUndo'), findsOneWidget);
+    expect(find.text('前回の更新を元に戻す'), findsOneWidget);
     expect(find.text('停止中…'), findsNothing);
   });
 
