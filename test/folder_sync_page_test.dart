@@ -45,18 +45,17 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    expect(find.text('フォルダ未選択'), findsOneWidget);
+    expect(find.textContaining('EXIFの撮影日時に合わせます'), findsOneWidget);
     expect(find.text('ファイルアクセスを許可'), findsOneWidget);
     expect(find.text('許可状態を確認'), findsOneWidget);
     expect(calls, contains('hasPermission'));
     expect(calls, contains('lastBatch'));
     expect(calls, isNot(contains('applyBatch')));
 
-    final update = tester.widget<FilledButton>(find.widgetWithText(
-      FilledButton,
-      '選択した0件の変更日時を更新',
-    ));
-    expect(update.onPressed, isNull);
+    expect(find.textContaining('選択した0件'), findsNothing);
+    expect(find.text('全選択'), findsNothing);
+    expect(find.textContaining('一覧 0件'), findsNothing);
+    expect(find.byTooltip('再スキャン'), findsNothing);
     expect(find.text('直近の処理をUndo'), findsNothing);
   });
 
@@ -114,6 +113,10 @@ void main() {
 
     expect(find.textContaining('スキャン完了'), findsOneWidget);
     expect(find.textContaining('対象外2件'), findsOneWidget);
+    expect(find.byTooltip('再スキャン'), findsOneWidget);
+    expect(find.text('サブフォルダを含める'), findsOneWidget);
+    expect(find.text('全選択'), findsNothing);
+    expect(find.textContaining('選択した0件'), findsNothing);
     expect(calls, contains('scanFolder'));
     expect(calls, isNot(contains('applyBatch')));
     expect(calls, isNot(contains('undoLastBatch')));
@@ -417,7 +420,7 @@ void main() {
 
     await tester.pumpWidget(const MaterialApp(home: FolderSyncPage()));
     await tester.pumpAndSettle();
-    expect(find.text('フォルダ未選択'), findsOneWidget);
+    expect(find.textContaining('EXIFの撮影日時に合わせます'), findsOneWidget);
     await tester.tap(find.text('直近の処理をUndo'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Undoする'));

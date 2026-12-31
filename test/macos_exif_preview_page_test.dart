@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:exif_date_sync/mac_photo_row.dart';
 import 'package:exif_date_sync/macos_exif_preview_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -43,8 +44,11 @@ void main() {
     ));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(tester.getBottomLeft(find.byType(ListView)).dy,
-        lessThan(tester.getTopLeft(find.text('選択した0件を更新')).dy));
+    expect(find.text('ファイルの変更日時を、撮影日時に合わせる'), findsOneWidget);
+    expect(find.text('フォルダを選択'), findsOneWidget);
+    expect(find.text('全選択'), findsNothing);
+    expect(find.text('要更新のみ'), findsNothing);
+    expect(find.text('選択した0件を更新'), findsNothing);
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
@@ -121,11 +125,14 @@ void main() {
     ));
     unawaited(messenger.handlePlatformMessage(native.name, packet, null));
     await tester.pump();
+    expect(find.text('中止またはエラーのため一覧は不完全です。'), findsNothing);
     scanResult.complete({
       'complete': true, 'total': 1, 'excluded': 0, 'unreadable': 0,
     });
     await tester.pumpAndSettle();
     expect(find.text('photo.jpg'), findsOneWidget);
+    expect(find.text('日時は日本時間（JST）'), findsOneWidget);
+    expect(find.text('対象'), findsOneWidget);
     expect(find.text('2026-11-04 12:30:00'), findsOneWidget);
     expect(find.text('2026-11-04 13:00:00'), findsOneWidget);
     expect(find.text('要更新'), findsOneWidget);
@@ -195,7 +202,9 @@ void main() {
     await tester.tap(find.text('選択した1件を更新'));
     await tester.pumpAndSettle();
     expect(find.text('ファイルの日時を更新しますか？'), findsOneWidget);
-    expect(find.textContaining('前回のUndo履歴は、この更新で置き換わります。'), findsOneWidget);
+    expect(find.textContaining('Macでは作成日時も変わることがあります。元に戻せるのは変更日時だけです。'),
+        findsOneWidget);
+    expect(find.textContaining('この更新を行うと、その前の更新は元に戻せません。'), findsOneWidget);
     expect(calls.where((x) => x == 'applyBatch'), isEmpty);
 
     await tester.tap(find.text('キャンセル'));
@@ -624,8 +633,8 @@ void main() {
           'targetMs': 1700000000000, 'status': updated ? 'UNCHANGED' : 'NEEDS_UPDATE'},
         {'relativePath': 'stale.jpg', 'beforeMs': 1700000100000,
           'targetMs': 1700000000000, 'status': 'NEEDS_UPDATE'},
-        {'relativePath': 'other.jpg', 'beforeMs': 1700000000000,
-          'targetMs': 1700000000000, 'status': 'UNCHANGED'},
+        {'relativePath': 'other.jpg', 'beforeMs': 1700000100000,
+          'targetMs': 1700000000000, 'status': 'NEEDS_UPDATE'},
       ];
       final packet = const StandardMethodCodec().encodeMethodCall(MethodCall('macRows', rows));
       unawaited(messenger.handlePlatformMessage(native.name, packet, null));
@@ -639,6 +648,15 @@ void main() {
     await finishScan(0, false);
     await tester.tap(find.text('要更新のみ'));
     await tester.pumpAndSettle();
+    final otherCheckbox = find.descendant(
+      of: find.ancestor(
+        of: find.text('other.jpg'),
+        matching: find.byType(MacPhotoRow),
+      ),
+      matching: find.byType(Checkbox),
+    );
+    await tester.tap(otherCheckbox);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('選択した2件を更新'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('更新する'));
@@ -646,18 +664,23 @@ void main() {
     expect(find.text('更新済み'), findsOneWidget);
     expect(find.text('更新失敗（スキップ）'), findsOneWidget);
     expect(find.text('更新結果：成功 1件・スキップ 1件'), findsOneWidget);
-    expect(find.text('選択した0件を更新'), findsOneWidget);
+    final none = find.widgetWithText(FilledButton, '選択した0件を更新');
+    expect(tester.widget<FilledButton>(none).onPressed, isNull);
     expect(find.text('今回の対象のみ'), findsOneWidget);
     expect(find.text('other.jpg'), findsNothing);
+    await tester.tap(find.text('全選択'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(none).onPressed, isNull);
     await tester.tap(find.text('今回の対象のみ'));
     await tester.pumpAndSettle();
     expect(find.text('other.jpg'), findsOneWidget);
+    expect(tester.widget<Checkbox>(otherCheckbox).value, isFalse);
     await tester.tap(find.byTooltip('再スキャン'));
     await finishScan(2, true);
     expect(find.text('更新済み'), findsNothing);
     expect(find.text('更新失敗（スキップ）'), findsNothing);
-    expect(find.text('変更不要'), findsNWidgets(2));
-    expect(find.text('要更新'), findsOneWidget);
+    expect(find.text('変更不要'), findsOneWidget);
+    expect(find.text('要更新'), findsNWidgets(2));
   });
 
 
@@ -819,7 +842,7 @@ void main() {
     expect(find.text('更新を中止：成功 1件・未処理 1件・スキップ 0件'),
         findsOneWidget);
     expect(find.text('更新済み'), findsOneWidget);
-    expect(find.text('直近の処理をUndo'), findsOneWidget);
+    expect(find.text('前回の更新を元に戻す'), findsOneWidget);
     expect(find.text('停止中…'), findsNothing);
   });
 

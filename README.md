@@ -8,7 +8,7 @@
 
 配布先は[GitHub Releases](https://github.com/tanahata/exif-date-sync/releases)です。対応OS、CPU、SHA-256は各リリースに記載しています。
 
-- **macOS**：ZIPをダウンロードして展開し、アプリを起動します。別途[ExifTool](https://exiftool.org/)のインストールが必要です（Homebrew使用時：`brew install exiftool`）。Apple Developer ID署名・公証は行わないため、初回起動時にmacOSの確認が必要になる場合があります。配布元とファイルを確認したうえで、[Apple公式のアプリ個別許可手順](https://support.apple.com/ja-jp/102445)を利用してください。macOS全体の保護機能は無効にしないでください。警告内容が「破損」や「マルウェア」を示す場合は無理に開かないでください。
+- **macOS**：ZIPをダウンロードして展開し、アプリを起動します。別途[ExifTool](https://exiftool.org/)のインストールが必要です（Homebrew使用時：`brew install exiftool`）。Apple Developer ID署名・公証は行わないため、Safariで取得したv0.1.1は、初回起動時に未公証の警告で停止することを確認しています。配布元とファイルを確認したうえで、[Apple公式のアプリ個別許可手順](https://support.apple.com/ja-jp/102445)を利用してください。macOS全体の保護機能は無効にしないでください。警告内容が「破損」や「マルウェア」を示す場合は無理に開かないでください。
 - **Android**：GitHub Releasesの署名済みAPKをダウンロードしてインストールします。Android側でブラウザ等からのインストール許可が必要になる場合があります。利用時には対象フォルダへのアクセス権限が必要です。署名が異なるアプリには上書きインストールできません。
 
 写真は事前にバックアップし、最初はコピーした画像で動作を確認してください。

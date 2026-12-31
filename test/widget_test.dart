@@ -54,7 +54,7 @@ void main() {
     } else {
       expect(find.text('EXIF Date Sync'), findsOneWidget);
       expect(find.text('ファイルアクセスを許可'), findsOneWidget);
-      expect(find.text('フォルダ未選択'), findsOneWidget);
+      expect(find.textContaining('EXIFの撮影日時に合わせます'), findsOneWidget);
     }
     expect(find.byType(MaterialApp), findsOneWidget);
   });

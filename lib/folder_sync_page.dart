@@ -362,6 +362,11 @@ class _FolderSyncPageState extends State<FolderSyncPage>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (_folder == null)
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 10),
+                      child: Text('写真ファイルの変更日時を、EXIFの撮影日時に合わせます。撮影日時自体は変更しません。'),
+                    ),
                   if (!_permission)
                     Wrap(
                       spacing: 8,
@@ -380,16 +385,16 @@ class _FolderSyncPageState extends State<FolderSyncPage>
                           onPressed: running ? null : _chooseFolder,
                           child: const Text('フォルダを選択'),
                         ),
-                        IconButton(
+                        if (_folder != null) IconButton(
                           tooltip: '再スキャン',
                           onPressed: running || _folder == null ? null : _scan,
                           icon: const Icon(Icons.refresh),
                         ),
                       ],
                     ),
-                  Text(_folder ?? 'フォルダ未選択', maxLines: 1,
+                  if (_folder != null) Text(_folder!, maxLines: 1,
                       overflow: TextOverflow.ellipsis),
-                  Row(mainAxisSize: MainAxisSize.min, children: [
+                  if (_folder != null) Row(mainAxisSize: MainAxisSize.min, children: [
                     Checkbox(
                       visualDensity: VisualDensity.compact,
                       value: _recursive,
@@ -415,6 +420,7 @@ class _FolderSyncPageState extends State<FolderSyncPage>
                   if (_failedDirectories > 0)
                     Text('読めないフォルダ：$_failedDirectories件',
                         style: const TextStyle(fontSize: 12)),
+                  if (_rows.isNotEmpty) ...[
                   const SizedBox(height: 2),
                   Wrap(spacing: 12, crossAxisAlignment: WrapCrossAlignment.center, children: [
                     Text('一覧 ${_rows.length}件 ／ 要更新 $filesToUpdate件',
@@ -430,7 +436,7 @@ class _FolderSyncPageState extends State<FolderSyncPage>
                       ],
                     ),
                   ]),
-                  Row(children: [
+                  if (filesToUpdate > 0) Row(children: [
                     TextButton(onPressed: _scanComplete && !running
                         ? () => _checkAll(true) : null, child: const Text('全選択')),
                     TextButton(onPressed: _scanComplete && !running
@@ -438,6 +444,7 @@ class _FolderSyncPageState extends State<FolderSyncPage>
                     const Spacer(),
                     Text('${_selected.length}件選択'),
                   ]),
+                  ],
                 ],
               ),
             ),
@@ -475,12 +482,12 @@ class _FolderSyncPageState extends State<FolderSyncPage>
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
               child: Column(children: [
-                SizedBox(
+                if (filesToUpdate > 0) SizedBox(
                   width: double.infinity,
                   child: FilledButton(
                     onPressed: _permission && _scanComplete && !running && _selected.isNotEmpty
                         ? _apply : null,
-                    child: Text('選択した${_selected.length}件の変更日時を更新'),
+                    child: Text(_selected.isEmpty ? '更新する写真を選択してください' : '選択した${_selected.length}件の変更日時を更新'),
                   ),
                 ),
                 if (_previous['canUndo'] == true)
