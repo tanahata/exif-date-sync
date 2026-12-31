@@ -143,21 +143,22 @@ class AndroidBatchWriter(
         writableDatabase.update("items", values, "id = ?", arrayOf(id.toString()))
     }
 
-    private fun readEntries(states: Set<String>): List<Entry> {
+    private fun readEntries(vararg states: String): List<Entry> {
         val answer = mutableListOf<Entry>()
+        val placeholders = states.joinToString { "?" }
         readableDatabase.rawQuery(
             "SELECT id, path, dev, inode, size, before_ms, target_ms, actual_ms, " +
-                "date_source, offset, status, message FROM items ORDER BY id", null
+                "date_source, offset, status, message FROM items " +
+                "WHERE status IN ($placeholders) ORDER BY id", states
         ).use { cursor ->
             while (cursor.moveToNext()) {
-                val state = cursor.getString(10)
-                if (state !in states) continue
                 answer.add(
                     Entry(
                         cursor.getLong(0), cursor.getString(1), cursor.getLong(2),
                         cursor.getLong(3), cursor.getLong(4), cursor.getLong(5),
                         cursor.getLong(6), if (cursor.isNull(7)) null else cursor.getLong(7),
-                        cursor.getString(8), cursor.getString(9), state, cursor.getString(11)
+                        cursor.getString(8), cursor.getString(9), cursor.getString(10),
+                        cursor.getString(11)
                     )
                 )
             }
@@ -283,7 +284,7 @@ class AndroidBatchWriter(
         cancel: AtomicBoolean,
         progress: (Map<String, Any>) -> Unit
     ): Map<String, Any> {
-        val initial = readEntries(setOf("PENDING"))
+        val initial = readEntries("PENDING")
         val total = initial.size
         var completed = 0
         var applied = 0
@@ -332,13 +333,14 @@ class AndroidBatchWriter(
             progress(mapOf("done" to completed, "total" to total,
                 "applied" to applied, "failed" to failed))
         }
-        if (cancel.get()) {
-            // Cancellation is checked only between files. The remaining PENDING
-            // records were never attempted, so they are not retry failures.
-            // Crash-time PENDING records are untouched (this loop does not run).
-            for (remaining in readEntries(setOf("PENDING"))) {
-                changeState(remaining.id, "NOT_APPLIED", "Cancelled before writing")
+        if (cancel.get() && completed < total) {
+            // At this file boundary only unattempted rows are still PENDING.
+            // Leave crash recovery to Undo if execution never reaches this point.
+            val values = ContentValues().apply {
+                put("status", "NOT_APPLIED")
+                put("message", "Cancelled before writing")
             }
+            writableDatabase.update("items", values, "status = ?", arrayOf("PENDING"))
         }
         return summary() + mapOf("cancelled" to cancel.get())
     }
@@ -348,7 +350,7 @@ class AndroidBatchWriter(
         require(preceding["exists"] == true) { "No batch exists" }
         // Undo must obey the same selected-folder scope as apply.
         val root = checkedRoot(preceding["root"] as String)
-        val items = readEntries(setOf("APPLIED", "PENDING", "UNCERTAIN", "UNDO_CONFLICT"))
+        val items = readEntries("APPLIED", "PENDING", "UNCERTAIN", "UNDO_CONFLICT")
         var restored = 0
         var conflicts = 0
         for (row in items) {
